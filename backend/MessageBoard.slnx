@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/docs/">
     <File Path="../docs/DECISIONS.md" />
-    <File Path="../docs/secrets.sample.json" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="../README.md" />

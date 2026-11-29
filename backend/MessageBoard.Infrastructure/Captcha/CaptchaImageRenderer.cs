@@ -1,8 +1,9 @@
 ﻿using SkiaSharp;
+using MessageBoard.Application.Captcha;
 
-namespace MessageBoard.Api.Captcha;
+namespace MessageBoard.Infrastructure.Captcha;
 
-public sealed class CaptchaImageRenderer : IDisposable
+public sealed class CaptchaImageRenderer : ICaptchaImageRenderer, IDisposable
 {
     private const int ImageWidth = 224;
     private const int ImageHeight = 72;
@@ -21,10 +22,9 @@ public sealed class CaptchaImageRenderer : IDisposable
 
 
     /// <summary>
-    /// Создаёт PNG изображение CAPTCHA и возвращает его как строку Data URL (Base64).
-    /// Фронтенд испльзует эту строку в теге img (src="..."), для отображения CAPTCHA.
+    /// Создаёт PNG изображение CAPTCHA
     /// </summary>
-    public string RenderImageDataUrl(string captchaCode)
+    public byte[] RenderPng(string captchaCode)
     {
         // SKSurface хранит изображение в памяти.
         
@@ -37,8 +37,7 @@ public sealed class CaptchaImageRenderer : IDisposable
         canvas.Clear(SKColors.White);   // Задаёт белый фон изображения
 
 
-        // Линии добавляют помехи для автоматического распознавания CAPTCHA.
-        // Сначала рисуется фон, затем символы и кривая поверх текста.
+        // Линии за текстом и поверх него затрудняют автоматическое распознавание CAPTCHA.
         DrawBackgroundLines(canvas, random);    
         DrawCharacters(canvas, captchaCode, random);
         DrawForegroundCurve(canvas, random);
@@ -49,8 +48,7 @@ public sealed class CaptchaImageRenderer : IDisposable
         using SKData png = image.Encode()
             ?? throw new InvalidOperationException("The CAPTCHA image could not be encoded.");
 
-        // Кодирует PNG в Base64 и формирует Data URL, который можно подставить в src тега <img>.
-        return $"data:image/png;base64,{Convert.ToBase64String(png.ToArray())}";
+        return png.ToArray();
     }
 
 
@@ -64,7 +62,7 @@ public sealed class CaptchaImageRenderer : IDisposable
             IsAntialias = true // Сглаживает ступеньки на наклонных линиях.
         };
 
-        // Высота каждого конца выбирается отдельно, поэтому наклон линий может различаться.
+        // Наклон каждой линии зависит от случайной высоты её левого и правого концов.
         for (int line = 0; line < 3; line++)
         {
             canvas.DrawLine(8, random.Next(12, 60), ImageWidth - 8, random.Next(12, 60), paint);
@@ -107,7 +105,7 @@ public sealed class CaptchaImageRenderer : IDisposable
         using var path = new SKPathBuilder();
         path.MoveTo(12, random.Next(24, 45));
 
-        // Первые две точки задают изгиб, последняя — правый конец линии.
+        // Первые две пары координат управляют изгибом, третья задаёт конец кривой справа.
         path.CubicTo(80, random.Next(8, 31), 145, random.Next(42, 65), ImageWidth - 12, random.Next(24, 45));
 
         using SKPath curve = path.Detach();
