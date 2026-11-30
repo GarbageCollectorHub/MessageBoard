@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using MessageBoard.Application.Captcha;
 using MessageBoard.Application.Comments;
 using MessageBoard.Application.Comments.Validation;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,7 @@ public static class DependencyInjection
     {
         services.AddValidatorsFromAssemblyContaining<CreateCommentRequestDtoValidator>();
 
+        services.AddScoped<CaptchaService>();
         services.AddScoped<CommentService>();
 
         return services;

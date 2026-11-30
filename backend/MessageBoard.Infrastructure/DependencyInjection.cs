@@ -1,4 +1,6 @@
-﻿using MessageBoard.Application.Comments;
+﻿using MessageBoard.Application.Captcha;
+using MessageBoard.Application.Comments;
+using MessageBoard.Infrastructure.Captcha;
 using MessageBoard.Infrastructure.Persistence;
 using MessageBoard.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +26,8 @@ public static class DependencyInjection
         });
 
         services.AddScoped<ICommentRepository, CommentRepository>();
+        services.AddSingleton<ICaptchaImageRenderer, CaptchaImageRenderer>();
+        services.AddSingleton<ICaptchaCodeStore, MemoryCaptchaCodeStore>();
 
         return services;
     }
