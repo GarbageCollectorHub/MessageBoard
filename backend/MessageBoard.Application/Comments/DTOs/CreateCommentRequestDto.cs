@@ -13,4 +13,8 @@ public record CreateCommentRequestDto
 
     public long? ParentId { get; init; }
 
+
+    public Guid CaptchaId { get; init; }
+    public string? CaptchaText { get; init; }
+
 }

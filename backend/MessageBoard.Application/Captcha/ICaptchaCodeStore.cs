@@ -9,4 +9,7 @@
 public interface ICaptchaCodeStore
 {
     bool TryStore(Guid captchaId, string captchaCode, TimeSpan lifetime);
+
+    string? Take(Guid captchaId);
+
 }

@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using FluentValidation.Results;
+using MessageBoard.Application.Captcha;
 using MessageBoard.Application.Comments.DTOs;
 using MessageBoard.Application.Comments.Exceptions;
 using MessageBoard.Application.Comments.Queries;
@@ -11,7 +12,8 @@ namespace MessageBoard.Application.Comments;
 public sealed class CommentService(
                 ICommentRepository commentRepository, 
                 IValidator<CreateCommentRequestDto> validator,
-                IValidator<GetCommentsRequestDto> getCommentsValidator
+                IValidator<GetCommentsRequestDto> getCommentsValidator,
+                CaptchaService captchaService
                 )
 {
 
@@ -70,6 +72,15 @@ public sealed class CommentService(
         ArgumentNullException.ThrowIfNull(request);
 
         await validator.ValidateAndThrowAsync(request, ct);
+
+        // Проверяем CAPTCHA до обращения к базе.
+        if (!captchaService.VerifyCaptcha(request.CaptchaId, request.CaptchaText!))
+        {
+            throw new ValidationException(new[]
+            {
+                new ValidationFailure(nameof(request.CaptchaText), "CAPTCHA is invalid. Get a new image and try again.")
+            });
+        }
 
         // Проверяем существование родителя, чтобы вернуть 404, а не ошибку внешнего ключа из БД
         if (request.ParentId is long parentId && 

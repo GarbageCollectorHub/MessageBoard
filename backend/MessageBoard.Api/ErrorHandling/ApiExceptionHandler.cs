@@ -16,6 +16,7 @@ public class ApiExceptionHandler : IExceptionHandler
         _logger = logger;
     }
 
+
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
@@ -43,6 +44,7 @@ public class ApiExceptionHandler : IExceptionHandler
             return true;
         }
 
+
         ErrorInfo error = exception switch
         {
             ParentCommentNotFoundException => new(
@@ -69,6 +71,7 @@ public class ApiExceptionHandler : IExceptionHandler
                 LogLevel.Error)
         };
 
+
         if (error.LogLevel != LogLevel.None)
         {
             // Ожидаемый отказ записываем без стека, внутреннюю ошибку — со стеком.
@@ -82,6 +85,7 @@ public class ApiExceptionHandler : IExceptionHandler
                 traceId,
                 error.LogReason ?? error.Title);
         }
+
 
         // Не раскрываем внутренние ошибки клиенту: детали остаются в логах
         var problem = new ProblemDetails
@@ -97,11 +101,14 @@ public class ApiExceptionHandler : IExceptionHandler
         return true;
     }
 
+
+
     private sealed record ErrorInfo(
         int StatusCode,
         string Title,
         string Detail,
         LogLevel LogLevel = LogLevel.None,
-        string? LogReason = null);
+        string? LogReason = null
+        );
 
 }

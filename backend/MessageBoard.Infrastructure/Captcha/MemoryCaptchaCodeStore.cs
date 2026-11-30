@@ -10,7 +10,7 @@ namespace MessageBoard.Infrastructure.Captcha;
 public sealed class MemoryCaptchaCodeStore : ICaptchaCodeStore, IDisposable
 {
     private const int MaxCachedCodes = 10_000;
-
+    private readonly Lock _takeLock = new();
     private readonly MemoryCache _codes = new(new MemoryCacheOptions
     {
         // Это лимит количества кодов, а не байтов: размер каждой записи равен 1
@@ -19,6 +19,7 @@ public sealed class MemoryCaptchaCodeStore : ICaptchaCodeStore, IDisposable
         // При переполнении не удаляем действующие коды ради новых
         CompactionPercentage = 0
     });
+
 
     public bool TryStore(Guid captchaId, string captchaCode, TimeSpan lifetime)
     {
@@ -30,5 +31,23 @@ public sealed class MemoryCaptchaCodeStore : ICaptchaCodeStore, IDisposable
         return _codes.TryGetValue(captchaId, out _);
     }
 
+
+    public string? Take(Guid captchaId)
+    {
+        // Читаем и удаляем код под одной блокировкой, чтобы два запроса не получили один код.
+        lock (_takeLock)
+        {
+            if (!_codes.TryGetValue(captchaId, out string? captchaCode))
+            {
+                return null;
+            }
+
+            _codes.Remove(captchaId);
+            return captchaCode;
+        }
+    }
+
+
     public void Dispose() => _codes.Dispose();
+
 }

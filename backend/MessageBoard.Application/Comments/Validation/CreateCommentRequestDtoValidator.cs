@@ -51,6 +51,16 @@ public class CreateCommentRequestDtoValidator : AbstractValidator<CreateCommentR
             .GreaterThan(0)
             .When(request => request.ParentId.HasValue)
             .WithMessage("Parent ID must be greater than zero.");
+
+
+        RuleFor(request => request.CaptchaId)
+            .NotEmpty()
+            .WithMessage("Get a CAPTCHA image first.");
+
+        RuleFor(request => request.CaptchaText)
+            .NotEmpty()
+            .WithMessage("Enter the CAPTCHA code.");
+
     }
 
     private static bool IsValidUserName(string? userName)

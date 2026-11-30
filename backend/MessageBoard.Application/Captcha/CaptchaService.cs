@@ -28,4 +28,13 @@ public sealed class CaptchaService(ICaptchaImageRenderer renderer, ICaptchaCodeS
         return new CaptchaImageDto(captchaId, pngBytes);
     }
 
+
+    public bool VerifyCaptcha(Guid captchaId, string captchaText)
+    {
+        // Забираем код до сравнения: неверный ответ тоже расходует попытку.
+        string? expectedCode = codeStore.Take(captchaId);
+        return expectedCode is not null
+            && string.Equals(expectedCode, captchaText, StringComparison.OrdinalIgnoreCase);
+    }
+
 }
