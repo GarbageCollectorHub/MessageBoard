@@ -126,9 +126,12 @@ public class CreateCommentRequestDtoValidatorTests
             UserName = "TestUser",
             Email = "Test@example.com",
             HomePage = "https://example.com",
-            Text = "Hello"
+            Text = "Hello",
+            CaptchaId = Guid.NewGuid(),
+            CaptchaText = "AB234C"
         };
     }
+
 
     // ParentId: null или положительное число - допустимо, 0 и отрицательные - нет.
     [Theory]

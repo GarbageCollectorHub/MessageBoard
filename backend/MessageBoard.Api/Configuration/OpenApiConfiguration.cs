@@ -17,17 +17,19 @@ public static class OpenApiConfiguration
                     schema.Examples =
                     [
                         new JsonObject
-                {
-                    ["userName"] = "TestUser",
-                    ["email"] = "test@example.com",
-                    ["homePage"] = "https://test-example.com",
-                    ["text"] = "Hello World!",
-                    ["parentId"] = null
-                }
+                        {
+                            ["userName"] = "TestUser",
+                            ["email"] = "test@example.com",
+                            ["homePage"] = "https://test-example.com",
+                            ["text"] = "Hello World!",
+                            ["parentId"] = null,
+                            ["captchaId"] = "11111111-2222-4333-8444-555555555555",
+                            ["captchaText"] = "AB234C"
+                        }
                     ];
                 }
 
-                return Task.CompletedTask;
+                    return Task.CompletedTask;
             });
         });
 

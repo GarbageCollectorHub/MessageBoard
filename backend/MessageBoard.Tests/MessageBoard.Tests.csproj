@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\MessageBoard.Application\MessageBoard.Application.csproj" />
     <ProjectReference Include="..\MessageBoard.Domain\MessageBoard.Domain.csproj" />
+    <ProjectReference Include="..\MessageBoard.Infrastructure\MessageBoard.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
