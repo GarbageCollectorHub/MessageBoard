@@ -21,4 +21,6 @@ public class Comment
     public Comment? Parent { get; set; }
 
     public ICollection<Comment> Replies { get; set; } = new List<Comment>();
+    public CommentAttachment? Attachment { get; set; }
+
 }

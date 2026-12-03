@@ -65,6 +65,37 @@ namespace MessageBoard.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MessageBoard.Domain.Entities.CommentAttachment", b =>
+                {
+                    b.Property<long>("CommentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("CommentId");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique();
+
+                    b.ToTable("CommentAttachments", (string)null);
+                });
+
             modelBuilder.Entity("MessageBoard.Domain.Entities.Comment", b =>
                 {
                     b.HasOne("MessageBoard.Domain.Entities.Comment", "Parent")
@@ -75,8 +106,19 @@ namespace MessageBoard.Infrastructure.Persistence.Migrations
                     b.Navigation("Parent");
                 });
 
+            modelBuilder.Entity("MessageBoard.Domain.Entities.CommentAttachment", b =>
+                {
+                    b.HasOne("MessageBoard.Domain.Entities.Comment", null)
+                        .WithOne("Attachment")
+                        .HasForeignKey("MessageBoard.Domain.Entities.CommentAttachment", "CommentId")
+                        .OnDelete(DeleteBehavior.ClientNoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MessageBoard.Domain.Entities.Comment", b =>
                 {
+                    b.Navigation("Attachment");
+
                     b.Navigation("Replies");
                 });
 #pragma warning restore 612, 618
