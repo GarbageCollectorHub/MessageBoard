@@ -1,13 +1,12 @@
 ﻿using FluentValidation;
 using FluentValidation.Results;
+using MessageBoard.Domain.Constants;
 using System.Text;
 
 namespace MessageBoard.Application.Comments.Attachments;
 
 public static class TextAttachmentValidator
 {
-    public const int MaxSizeBytes = 100 * 1024;  // Лимит TXT — 100 КБ (102 400 байт)
-
     private const string ByteOrderMark = "\uFEFF";    // U+FEFF — Unicode-символ BOM
 
 
@@ -31,9 +30,9 @@ public static class TextAttachmentValidator
             throw CreateError("Use a .txt file.");
         }
 
-        if (fileBytes.Length > MaxSizeBytes)
+        if (fileBytes.Length > AttachmentLimits.TextMaxSizeBytes)
         {
-            throw CreateError("The text file must be 100 KB or smaller.");
+            throw CreateError($"The text file must be {AttachmentLimits.TextMaxSizeKb} KB or smaller.");
         }
 
         string text;

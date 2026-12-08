@@ -5,6 +5,7 @@ namespace MessageBoard.Tests.Comments;
 public class CommentHtmlValidatorTests
 {
 
+    // В тексте и внутри тегов амперсанд нужно записывать как &amp;. Одиночный & и &amp без точки с запятой отклоняются.
     [Theory]
     [InlineData("I use C# and .NET", true)]
     [InlineData("I use C# & .NET", false)]
