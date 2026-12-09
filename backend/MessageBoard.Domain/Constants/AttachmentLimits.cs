@@ -10,6 +10,10 @@
 
 public static class AttachmentLimits
 {
+    // Максимальная длина имени файла вместе с расширением.
+    public const int MaxFileNameLength = 255;
+
+
     // В расчётах один КБ равен 1024 байтам, а один МБ — 1024 КБ.
     private const int BytesInKb = 1024;
     private const int BytesInMb = 1024 * BytesInKb; 

@@ -2,6 +2,7 @@
 using FluentValidation.Results;
 using ImageMagick;
 using MessageBoard.Application.Comments.Attachments;
+using MessageBoard.Application.Comments.Attachments.Models;
 using MessageBoard.Domain.Constants;
 
 namespace MessageBoard.Infrastructure.Attachments;
@@ -86,9 +87,11 @@ public sealed class ImageAttachmentProcessor : IImageAttachmentProcessor
     {
         if (format == MagickFormat.Gif)
         {
-            // Холст — вся область, которую занимает GIF. Page хранит её размеры.
-            // При нулевой ширине или высоте Coalesce рассчитает размер сам.
-            // Требуем заданные размеры, чтобы использовать уже проверенный холст.
+            // Coalesce восстанавливает кадры GIF целиком из сохранённых участков.
+            // Ноль в Page.Width или Page.Height означает, что размер этой стороны холста не задан.
+            // При вызове Coalesce библиотека рассчитала бы эту сторону по размеру и смещению участка первого кадра.
+            // Холст (canvas) мог бы оказаться больше, чем мы учли при проверке лимита пикселей.
+            // Поэтому отклоняем такой GIF до сборки кадров.
             IMagickGeometry canvas = frames[0].Page;
             if (canvas.Width == 0 || canvas.Height == 0)
             {

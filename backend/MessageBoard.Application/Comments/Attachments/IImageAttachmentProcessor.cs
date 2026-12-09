@@ -1,4 +1,6 @@
-﻿namespace MessageBoard.Application.Comments.Attachments;
+﻿using MessageBoard.Application.Comments.Attachments.Models;
+
+namespace MessageBoard.Application.Comments.Attachments;
 
 
 

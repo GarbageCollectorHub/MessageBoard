@@ -1,4 +1,5 @@
-﻿using MessageBoard.Domain.Entities;
+﻿using MessageBoard.Domain.Constants;
+using MessageBoard.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -16,7 +17,7 @@ public sealed class CommentAttachmentConfiguration : IEntityTypeConfiguration<Co
             .IsRequired();
 
         builder.Property(attachment => attachment.FileName)
-            .HasMaxLength(255)
+            .HasMaxLength(AttachmentLimits.MaxFileNameLength)
             .IsRequired();
 
         builder.Property(attachment => attachment.ContentType)
