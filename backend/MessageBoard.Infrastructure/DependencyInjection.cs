@@ -1,5 +1,7 @@
 ﻿using MessageBoard.Application.Captcha;
 using MessageBoard.Application.Comments;
+using MessageBoard.Application.Comments.Attachments;
+using MessageBoard.Infrastructure.Attachments;
 using MessageBoard.Infrastructure.Captcha;
 using MessageBoard.Infrastructure.Persistence;
 using MessageBoard.Infrastructure.Persistence.Repositories;
@@ -26,9 +28,14 @@ public static class DependencyInjection
         });
 
         services.AddScoped<ICommentRepository, CommentRepository>();
+
         services.AddSingleton<ICaptchaImageRenderer, CaptchaImageRenderer>();
         services.AddSingleton<ICaptchaCodeStore, MemoryCaptchaCodeStore>();
 
+        services.AddSingleton<IImageAttachmentProcessor, ImageAttachmentProcessor>();
+        services.AddSingleton<ICommentAttachmentStorage, BlobCommentAttachmentStorage>();
+
         return services;
+
     }
 }

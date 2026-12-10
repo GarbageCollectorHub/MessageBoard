@@ -11,6 +11,10 @@
 ///     
 /// </summary>
 
+/// <param name="FileName">Исходное имя файла.</param>
+/// <param name="Length">Размер файла в байтах.</param>
+/// <param name="Content">Stream для чтения содержимого загруженного файла.</param>
+
 public sealed record CommentAttachmentUpload(
     string FileName, long Length, Stream Content);
 
