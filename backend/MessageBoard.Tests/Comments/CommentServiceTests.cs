@@ -1,12 +1,15 @@
 ﻿using FluentValidation;
 using MessageBoard.Application.Captcha;
 using MessageBoard.Application.Comments;
+using MessageBoard.Application.Comments.Attachments;
 using MessageBoard.Application.Comments.DTOs;
 using MessageBoard.Application.Comments.Exceptions;
 using MessageBoard.Application.Comments.Queries;
 using MessageBoard.Application.Comments.Validation;
 using MessageBoard.Domain.Entities;
+using MessageBoard.Infrastructure.Attachments;
 using MessageBoard.Infrastructure.Captcha;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MessageBoard.Tests.Comments;
 
@@ -83,13 +86,23 @@ public class CommentServiceTests : IDisposable
 
 
     // 
+    public void Dispose() => _captchaCodes.Dispose();
+
+
     private CommentService CreateService(ICommentRepository repository)
     {
+        var captchaService = new CaptchaService(new TestCaptchaImageRenderer(), _captchaCodes);
+        var attachmentService = new CommentAttachmentService(new ImageAttachmentProcessor(), new UnexpectedAttachmentStorage());
+
         return new CommentService(
-            repository,
-            new CreateCommentRequestDtoValidator(),
-            new GetCommentsRequestDtoValidator(),
-            new CaptchaService(new TestCaptchaImageRenderer(), _captchaCodes));
+            commentRepository: repository,
+            validator: new CreateCommentRequestDtoValidator(),
+            getCommentsValidator: new GetCommentsRequestDtoValidator(),
+            captchaService: captchaService,
+            attachmentService: attachmentService,
+            logger: NullLogger<CommentService>.Instance
+            );
+
     }
 
     private CreateCommentRequestDto CreateValidRequest()
@@ -107,7 +120,17 @@ public class CommentServiceTests : IDisposable
         };
     }
 
-    public void Dispose() => _captchaCodes.Dispose();
+
+    // Эти тесты создают комментарии без прикреплённых файлов.
+    // Любая попытка загрузки файла должна приводить к ошибке.
+    private sealed class UnexpectedAttachmentStorage : ICommentAttachmentStorage
+    {
+        public Task UploadAsync(string storageKey, byte[] content, string contentType, CancellationToken ct)
+        {
+            throw new InvalidOperationException("These tests should not upload files.");
+        }
+    }
+
 
     private sealed class TestCaptchaImageRenderer : ICaptchaImageRenderer
     {
@@ -116,7 +139,6 @@ public class CommentServiceTests : IDisposable
             throw new NotSupportedException("These tests use saved CAPTCHA codes.");
         }
     }
-
 
 
     // Заменяет БД в тестах и отмечает обращения к методам записи.
@@ -152,4 +174,6 @@ public class CommentServiceTests : IDisposable
             throw new NotSupportedException("Reading replies is not used in these tests.");
         }
     }
+
+
 }

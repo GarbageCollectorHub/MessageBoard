@@ -1,10 +1,14 @@
 ﻿using FluentValidation;
 using FluentValidation.Results;
 using MessageBoard.Application.Captcha;
+using MessageBoard.Application.Comments.Attachments;
+using MessageBoard.Application.Comments.Attachments.Models;
 using MessageBoard.Application.Comments.DTOs;
 using MessageBoard.Application.Comments.Exceptions;
 using MessageBoard.Application.Comments.Queries;
 using MessageBoard.Domain.Entities;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 using System.Globalization;
 
 namespace MessageBoard.Application.Comments;
@@ -13,7 +17,9 @@ public sealed class CommentService(
                 ICommentRepository commentRepository, 
                 IValidator<CreateCommentRequestDto> validator,
                 IValidator<GetCommentsRequestDto> getCommentsValidator,
-                CaptchaService captchaService
+                CaptchaService captchaService,
+                CommentAttachmentService attachmentService,
+                ILogger<CommentService> logger
                 )
 {
 
@@ -67,13 +73,18 @@ public sealed class CommentService(
     }
 
 
-    public async Task<CommentResponseDto> CreateAsync(CreateCommentRequestDto request, CancellationToken ct = default)
+    public async Task<CommentResponseDto> CreateAsync(
+        CreateCommentRequestDto request,
+        CommentAttachmentUpload? upload = null,
+        CancellationToken ct = default
+        )
     {
         ArgumentNullException.ThrowIfNull(request);
 
         await validator.ValidateAndThrowAsync(request, ct);
 
-        // Проверяем CAPTCHA до обращения к базе.
+        // Проверяем CAPTCHA до обращения к БД и обработки вложения.
+        // Запросы с неверным кодом не должны запускать обработку изображений.
         if (!captchaService.VerifyCaptcha(request.CaptchaId, request.CaptchaText!))
         {
             throw new ValidationException(new[]
@@ -82,8 +93,10 @@ public sealed class CommentService(
             });
         }
 
-        // Проверяем существование родителя, чтобы вернуть 404, а не ошибку внешнего ключа из БД
-        if (request.ParentId is long parentId && 
+
+        // Проверяем существование родителя до загрузки файла,
+        // чтобы не сохранять вложение для несуществующего комментария.
+        if (request.ParentId is long parentId &&
             !await commentRepository.ExistsByIdAsync(parentId, ct))
         {
             throw new ParentCommentNotFoundException(parentId);
@@ -92,15 +105,38 @@ public sealed class CommentService(
         var comment = new Comment
         {
             UserName = request.UserName!,
-            Email    = request.Email!,
+            Email = request.Email!,
             HomePage = request.HomePage,
-            Text     = request.Text!,
+            Text = request.Text!,
             ParentId = request.ParentId,
             CreatedAtUtc = DateTimeOffset.UtcNow
         };
 
-        commentRepository.Add(comment);
-        await commentRepository.SaveChangesAsync(ct);
+        if (upload is not null)
+        {
+            // SaveAsync сохраняет файл в storage и возвращает метаданные для записи в БД.
+            // EF Core сохранит их вместе с комментарием и заполнит CommentId.
+            comment.Attachment = await attachmentService.SaveAsync(upload, ct);
+        }
+
+        try
+        {
+            commentRepository.Add(comment);
+
+            await commentRepository.SaveChangesAsync(ct);
+        }
+        catch (Exception) when (comment.Attachment is { } attachment)
+        {
+            // Файл уже сохранён в storage. Если связь с БД оборвалась во время SaveChangesAsync,
+            // по StorageKey из лога можно проверить, успела ли БД сохранить запись о файле в CommentAttachments.
+            logger.LogWarning(
+                "Uploaded attachment may have no matching database record. " +
+                "StorageKey: {StorageKey}. TraceId: {TraceId}",
+                attachment.StorageKey,
+                Activity.Current?.Id);
+
+            throw;
+        }
 
         return new CommentResponseDto(
             comment.Id,
@@ -109,10 +145,8 @@ public sealed class CommentService(
             comment.Text,
             comment.ParentId,
             comment.CreatedAtUtc);
-
     }
 
-    // === Helpers ===
 
     private static CommentReplyCursor? ParseReplyCursor(string? cursor)
     {

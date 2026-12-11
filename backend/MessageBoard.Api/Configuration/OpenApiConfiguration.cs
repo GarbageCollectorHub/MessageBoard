@@ -1,4 +1,5 @@
-﻿using MessageBoard.Application.Comments.DTOs;
+﻿using MessageBoard.Api.Comments;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using System.Text.Json.Nodes;
 
 namespace MessageBoard.Api.Configuration;
@@ -7,26 +8,31 @@ public static class OpenApiConfiguration
 {
     public static IServiceCollection AddApiDocumentation(this IServiceCollection services)
     {
-
         services.AddOpenApi(options =>
         {
-            options.AddSchemaTransformer((schema, context, ct) =>
+            options.AddSchemaTransformer((schema, context, _) =>
             {
-                if (context.JsonTypeInfo.Type == typeof(CreateCommentRequestDto))
+                ApiParameterDescription? parameter = context.ParameterDescription;
+
+                if (parameter is null ||
+                    parameter.ParameterDescriptor.ParameterType != typeof(CreateCommentFormDto))
                 {
-                    schema.Examples =
-                    [
-                        new JsonObject
-                        {
-                            ["userName"] = "TestUser",
-                            ["email"] = "test@example.com",
-                            ["homePage"] = "https://test-example.com",
-                            ["text"] = "Hello World!",
-                            ["parentId"] = null,
-                            ["captchaId"] = "11111111-2222-4333-8444-555555555555",
-                            ["captchaText"] = "AB234C"
-                        }
-                    ];
+                    return Task.CompletedTask;
+                }
+
+                // Swagger подставляет примеры в отдельные поля multipart-формы.
+                string? example = parameter.ModelMetadata?.PropertyName switch
+                {
+                    nameof(CreateCommentFormDto.UserName) => "TestUser",
+                    nameof(CreateCommentFormDto.Email) => "test@example.com",
+                    nameof(CreateCommentFormDto.HomePage) => "https://example.com",
+                    nameof(CreateCommentFormDto.Text) => "Test comment.",
+                    _ => null
+                };
+
+                if (example is not null)
+                {
+                    schema.Examples = [JsonValue.Create(example)];
                 }
 
                 return Task.CompletedTask;
@@ -41,13 +47,13 @@ public static class OpenApiConfiguration
     {
         if (app.Environment.IsDevelopment())
         {
+            app.UseStaticFiles();
             app.MapOpenApi();
 
             app.UseSwaggerUI(options =>
             {
-                options.SwaggerEndpoint(
-                    "/openapi/v1.json",
-                    "MessageBoard API v1");
+                options.SwaggerEndpoint("/openapi/v1.json", "MessageBoard API v1");
+                options.InjectJavascript("/swagger/comments-captcha.js");
             });
         }
 

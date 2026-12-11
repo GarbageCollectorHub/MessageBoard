@@ -34,15 +34,30 @@ dotnet ef database update --project MessageBoard.Infrastructure --startup-projec
 dotnet run --project MessageBoard.Api --launch-profile https
 ```
 
+### Local file storage
+
+Start [Azurite](https://learn.microsoft.com/en-us/azure/storage/common/storage-install-azurite) before uploading files locally.
+From the `backend` directory, set the storage connection string:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:Attachments" "UseDevelopmentStorage=true" --project MessageBoard.Api
+```
+
+In Visual Studio, you can also open **Manage User Secrets** for `MessageBoard.Api` and add
+`"Attachments": "UseDevelopmentStorage=true"` inside `ConnectionStrings`.
+
+The API creates the `comment-attachments` container on the first upload if it does not exist.
+You can read and post comments without files while Azurite is offline.
+
 ## Try it in Swagger
 
 Open [Swagger UI](https://localhost:7238/swagger).
 
-1. Run `POST /api/captcha`. Copy `captchaId` and open `imageDataUrl` in a browser tab.
-2. In the example for `POST /api/comments`, replace `captchaId` and enter the text
-   from the image in `captchaText`. Leave `parentId` as `null` to post a top-level
-   comment. A successful request returns `201 Created`.
-3. Run `GET /api/comments` to check that your comment appears in the list.
+1. Open `POST /api/comments` and click **Try it out**. Edit the sample fields as needed.
+2. Enter the code from the CAPTCHA image in `CaptchaText`. Use **New CAPTCHA** to get a fresh code.
+3. Leave `ParentId` empty for a top-level comment. To post a reply, enter the ID of its parent comment.
+4. Optionally, attach one JPG, JPEG, PNG or GIF file up to 10 MB, or one TXT file up to 100 KB.
+5. Click **Execute**. A successful request returns `201 Created`.
 
 For formatted comments, close and nest tags correctly. Only `<a>` accepts
 `href` and `title`. Link URLs must use HTTP or HTTPS and contain no login or
@@ -53,9 +68,9 @@ password. Write `&amp;` for `&` and `&lt;` for `<` in plain text.
 | Project | Purpose |
 | --- | --- |
 | `MessageBoard.Api` | HTTP endpoints, Swagger, and logging |
-| `MessageBoard.Application` | Comment and CAPTCHA services, validation |
+| `MessageBoard.Application` | Comment and CAPTCHA services, file validation, and upload workflow |
 | `MessageBoard.Domain` | Entities and shared limits |
-| `MessageBoard.Infrastructure` | EF Core, SQL Server, and CAPTCHA image rendering |
+| `MessageBoard.Infrastructure` | EF Core, SQL Server, Azure Blob Storage, image processing, and CAPTCHA rendering |
 | `MessageBoard.Tests` | xUnit tests |
 
 CAPTCHA images are generated with SkiaSharp. The project includes the Liberation Mono
