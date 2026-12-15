@@ -138,13 +138,31 @@ public sealed class CommentService(
             throw;
         }
 
-        return new CommentResponseDto(
-            comment.Id,
-            comment.UserName,
-            comment.HomePage,
-            comment.Text,
-            comment.ParentId,
-            comment.CreatedAtUtc);
+
+        CommentAttachmentResponseDto? attachmentDto = null;
+
+        if (comment.Attachment is not null)
+        {
+            attachmentDto = new CommentAttachmentResponseDto
+            {
+                FileName = comment.Attachment.FileName,
+                ContentType = comment.Attachment.ContentType,
+                SizeBytes = comment.Attachment.SizeBytes
+            };
+        }
+
+
+        return new CommentResponseDto
+        {
+            Id = comment.Id,
+            UserName = comment.UserName,
+            HomePage = comment.HomePage,
+            Text = comment.Text,
+            ParentId = comment.ParentId,
+            CreatedAtUtc = comment.CreatedAtUtc,
+            Attachment = attachmentDto
+        };
+
     }
 
 

@@ -96,16 +96,30 @@ public class CommentRepository : ICommentRepository
     }
 
 
+    // Используется при получении списка корневых комментариев и ответов на них.
+    // Вместе с комментарием получаем только метаданные прикреплённого файла,
+    // чтобы отображать список комментариев без загрузки самих файлов из storage.
     private static IQueryable<CommentResponseDto> SelectCommentResponses(IQueryable<Comment> query)
     {
-        return query.Select(comment => new CommentResponseDto(
-            comment.Id,
-            comment.UserName,
-            comment.HomePage,
-            comment.Text,
-            comment.ParentId,
-            comment.CreatedAtUtc,
-            comment.Replies.Count()));
+        return query.Select(comment => new CommentResponseDto
+        {
+            Id = comment.Id,
+            UserName = comment.UserName,
+            HomePage = comment.HomePage,
+            Text = comment.Text,
+            ParentId = comment.ParentId,
+            CreatedAtUtc = comment.CreatedAtUtc,
+            ReplyCount = comment.Replies.Count(),
+
+            Attachment = comment.Attachment == null
+                ? null
+                : new CommentAttachmentResponseDto
+                {
+                    FileName = comment.Attachment.FileName,
+                    ContentType = comment.Attachment.ContentType,
+                    SizeBytes = comment.Attachment.SizeBytes
+                }
+        });
     }
 
 }

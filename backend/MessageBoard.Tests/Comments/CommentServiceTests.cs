@@ -2,6 +2,7 @@
 using MessageBoard.Application.Captcha;
 using MessageBoard.Application.Comments;
 using MessageBoard.Application.Comments.Attachments;
+using MessageBoard.Application.Comments.Attachments.Models;
 using MessageBoard.Application.Comments.DTOs;
 using MessageBoard.Application.Comments.Exceptions;
 using MessageBoard.Application.Comments.Queries;
@@ -9,7 +10,9 @@ using MessageBoard.Application.Comments.Validation;
 using MessageBoard.Domain.Entities;
 using MessageBoard.Infrastructure.Attachments;
 using MessageBoard.Infrastructure.Captcha;
+using MessageBoard.Tests.Comments.Attachments;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Text;
 
 namespace MessageBoard.Tests.Comments;
 
@@ -85,14 +88,65 @@ public class CommentServiceTests : IDisposable
     }
 
 
+    // Проверяем, что TXT-файл загружается в storage, а в ответе возвращаются
+    // имя файла без пути, MIME-тип и фактический размер сохранённого файла.
+    [Fact]
+    public async Task CreateAsync_WithTextFile_UploadsFileAndReturnsFileDetails()
+    {
+        var storage = new TestAttachmentStorage();
+
+        CommentService service = CreateService(new TestCommentRepository(), storage);
+
+        // Слово «Тест» содержит 4 символа и занимает 8 байт в UTF-8.
+        // Это позволяет отличить размер файла от количества символов.
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Тест"));
+
+        var upload = new CommentAttachmentUpload(
+            @"C:\fakepath\note.txt",
+            stream.Length,
+            stream);
+
+        CommentResponseDto response = await service.CreateAsync(CreateValidRequest(), upload);
+
+        var saved = Assert.Single(storage.Uploads);
+
+        Assert.NotNull(response.Attachment);
+        Assert.Equal("note.txt", response.Attachment.FileName);
+        Assert.Equal("text/plain", response.Attachment.ContentType);
+        Assert.Equal(saved.Content.LongLength, response.Attachment.SizeBytes);
+    }
+
+
+    // При создании комментария без файла обращений к storage быть не должно,
+    // а поле Attachment в возвращаемом DTO должно быть null.
+    [Fact]
+    public async Task CreateAsync_WithoutFile_ReturnsNullAttachmentAndDoesNotUploadFile()
+    {
+        var storage = new TestAttachmentStorage();
+
+        CommentService service = CreateService(new TestCommentRepository(), storage);
+
+        CommentResponseDto response = await service.CreateAsync(CreateValidRequest());
+
+        Assert.Null(response.Attachment);
+        Assert.Empty(storage.Uploads);
+    }
+
+
+
     // 
     public void Dispose() => _captchaCodes.Dispose();
 
 
-    private CommentService CreateService(ICommentRepository repository)
+    private CommentService CreateService(
+        ICommentRepository repository, ICommentAttachmentStorage? storage = null)
     {
         var captchaService = new CaptchaService(new TestCaptchaImageRenderer(), _captchaCodes);
-        var attachmentService = new CommentAttachmentService(new ImageAttachmentProcessor(), new UnexpectedAttachmentStorage());
+
+        // В тестах с прикреплённым файлом передаём TestAttachmentStorage.
+        // В остальных тестах любая попытка загрузить файл должна привести к ошибке.
+        var attachmentService = new CommentAttachmentService(
+            new ImageAttachmentProcessor(), storage ?? new UnexpectedAttachmentStorage());
 
         return new CommentService(
             commentRepository: repository,
@@ -100,10 +154,9 @@ public class CommentServiceTests : IDisposable
             getCommentsValidator: new GetCommentsRequestDtoValidator(),
             captchaService: captchaService,
             attachmentService: attachmentService,
-            logger: NullLogger<CommentService>.Instance
-            );
-
+            logger: NullLogger<CommentService>.Instance);
     }
+
 
     private CreateCommentRequestDto CreateValidRequest()
     {
@@ -121,8 +174,7 @@ public class CommentServiceTests : IDisposable
     }
 
 
-    // Эти тесты создают комментарии без прикреплённых файлов.
-    // Любая попытка загрузки файла должна приводить к ошибке.
+    // При создании комментария без файла сервис не должен обращаться к storage.
     private sealed class UnexpectedAttachmentStorage : ICommentAttachmentStorage
     {
         public Task UploadAsync(string storageKey, byte[] content, string contentType, CancellationToken ct)

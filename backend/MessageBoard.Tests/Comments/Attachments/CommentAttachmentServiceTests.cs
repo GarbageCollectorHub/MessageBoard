@@ -16,7 +16,7 @@ public sealed class CommentAttachmentServiceTests
     [Fact]
     public async Task SaveAsync_Jpeg_UploadsResizedImage()
     {
-        TestStorage storage = new();
+        TestAttachmentStorage storage = new();
 
         CommentAttachmentService service =
             new(new ImageAttachmentProcessor(), storage);
@@ -58,7 +58,7 @@ public sealed class CommentAttachmentServiceTests
     [Fact]
     public async Task SaveAsync_Utf16Text_KeepsOriginalBytes()
     {
-        TestStorage storage = new();
+        TestAttachmentStorage storage = new();
 
         CommentAttachmentService service =
             new(new ImageAttachmentProcessor(), storage);
@@ -91,7 +91,7 @@ public sealed class CommentAttachmentServiceTests
         string name,
         int length)
     {
-        TestStorage storage = new();
+        TestAttachmentStorage storage = new();
 
         CommentAttachmentService service =
             new(new ImageAttachmentProcessor(), storage);
@@ -118,7 +118,7 @@ public sealed class CommentAttachmentServiceTests
     [Fact]
     public async Task SaveAsync_FileNameTooLong_RejectsBeforeUpload()
     {
-        TestStorage storage = new();
+        TestAttachmentStorage storage = new();
 
         CommentAttachmentService service =
             new(new ImageAttachmentProcessor(), storage);
@@ -149,7 +149,7 @@ public sealed class CommentAttachmentServiceTests
     [Fact]
     public async Task SaveAsync_InvalidImage_DoesNotUploadFile()
     {
-        TestStorage storage = new();
+        TestAttachmentStorage storage = new();
 
         CommentAttachmentService service =
             new(new ImageAttachmentProcessor(), storage);
@@ -172,24 +172,5 @@ public sealed class CommentAttachmentServiceTests
         Assert.Empty(storage.Uploads);
     }
 
-
-    // Заменяет Blob Storage в тестах. Сохраняет переданные данные в памяти,
-    // чтобы проверить содержимое файла, его ключ и MIME-тип без подключения к Azure.
-    private sealed class TestStorage : ICommentAttachmentStorage
-    {
-        public List<(string Key, byte[] Content, string ContentType)> Uploads
-        { get; } = [];
-
-        public Task UploadAsync(
-            string storageKey,
-            byte[] content,
-            string contentType,
-            CancellationToken ct)
-        {
-            Uploads.Add((storageKey, content, contentType));
-
-            return Task.CompletedTask;
-        }
-    }
 
 }
