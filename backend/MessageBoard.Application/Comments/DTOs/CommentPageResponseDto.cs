@@ -1,12 +1,14 @@
 ﻿namespace MessageBoard.Application.Comments.DTOs;
 
-public sealed record CommentPageResponseDto(
-            IReadOnlyList<CommentResponseDto> Items,
-            int PageNumber,
-            int PageSize,
-            long TotalCount
-            )
+public sealed record CommentPageResponseDto
 {
+    public required IReadOnlyList<CommentResponseDto> Items { get; init; }
+
+    public required int PageNumber { get; init; }
+    public required int PageSize { get; init; }
+    public required long TotalCount { get; init; }
+
+
     public long TotalPages
     {
         get
@@ -25,5 +27,4 @@ public sealed record CommentPageResponseDto(
     public bool HasPreviousPage => PageNumber > 1;
 
     public bool HasNextPage => PageNumber < TotalPages;
-
 }

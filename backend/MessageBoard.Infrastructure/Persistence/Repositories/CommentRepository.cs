@@ -64,7 +64,13 @@ public class CommentRepository : ICommentRepository
         IQueryable<Comment> pageQuery = sortedQuery.Skip(skip).Take(CommentPagination.PageSize);
         var items = await SelectCommentResponses(pageQuery).ToListAsync(ct);
 
-        return new CommentPageResponseDto(items, request.PageNumber, CommentPagination.PageSize, totalCount);
+        return new CommentPageResponseDto
+        {
+            Items = items,
+            PageNumber = request.PageNumber,
+            PageSize = CommentPagination.PageSize,
+            TotalCount = totalCount
+        };
     }
 
 

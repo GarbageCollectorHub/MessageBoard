@@ -20,7 +20,11 @@ public sealed class CaptchaController(CaptchaService captchaService) : Controlle
 
         string imageDataUrl = $"data:image/png;base64,{Convert.ToBase64String(captcha.PngBytes)}";
 
-        return Ok(new CaptchaResponseDto(captcha.CaptchaId, imageDataUrl));
+        return Ok(new CaptchaResponseDto
+        {
+            CaptchaId = captcha.CaptchaId,
+            ImageDataUrl = imageDataUrl
+        });
     }
 
 

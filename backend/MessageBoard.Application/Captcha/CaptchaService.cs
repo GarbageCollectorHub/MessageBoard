@@ -25,7 +25,11 @@ public sealed class CaptchaService(ICaptchaImageRenderer renderer, ICaptchaCodeS
             throw new CaptchaUnavailableException();
         }
 
-        return new CaptchaImageDto(captchaId, pngBytes);
+        return new CaptchaImageDto
+        {
+            CaptchaId = captchaId,
+            PngBytes = pngBytes
+        };
     }
 
 

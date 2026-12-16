@@ -35,15 +35,51 @@ public sealed class CommentService(
     }
 
 
-    public async Task<CommentRepliesResponseDto> GetRepliesAsync(long parentId, string? cursor,
-        CancellationToken ct = default)
+    //public async Task<CommentRepliesResponseDto> GetRepliesAsync(long parentId, string? cursor,
+    //    CancellationToken ct = default)
+    //{
+    //    if (parentId <= 0)
+    //    {
+    //        throw new ValidationException(new[]
+    //        {
+    //            new ValidationFailure(nameof(parentId), "Parent ID must be greater than zero.")
+    //        });
+    //    }
+
+    //    CommentReplyCursor? replyCursor = ParseReplyCursor(cursor);
+
+    //    if (!await commentRepository.ExistsByIdAsync(parentId, ct))
+    //    {
+    //        throw new ParentCommentNotFoundException(parentId);
+    //    }
+
+    //    // Запрашиваем 11 ответов: дополнительный нужен, чтобы определить наличие следующей порции
+    //    IReadOnlyList<CommentResponseDto> replies = await commentRepository.GetRepliesAsync(
+    //        parentId, replyCursor, ReplyBatchSize + 1, ct);
+
+    //    if (replies.Count <= ReplyBatchSize)
+    //    {
+    //        return new CommentRepliesResponseDto(replies, null);
+    //    }
+
+    //    CommentResponseDto[] items = replies.Take(ReplyBatchSize).ToArray();
+    //    CommentResponseDto lastReply = items[ReplyBatchSize - 1];
+
+    //    // Курсор указывает на 10-й ответ, чтобы следующий запрос начался с 11-го
+    //    string nextCursor = string.Create(
+    //        CultureInfo.InvariantCulture, $"{lastReply.CreatedAtUtc.UtcTicks}.{lastReply.Id}");
+
+    //    return new CommentRepliesResponseDto(items, nextCursor);
+    //}
+    public async Task<CommentRepliesResponseDto> GetRepliesAsync(
+        long parentId, string? cursor, CancellationToken ct = default)
     {
         if (parentId <= 0)
         {
             throw new ValidationException(new[]
             {
-                new ValidationFailure(nameof(parentId), "Parent ID must be greater than zero.")
-            });
+            new ValidationFailure(nameof(parentId), "Parent ID must be greater than zero.")
+        });
         }
 
         CommentReplyCursor? replyCursor = ParseReplyCursor(cursor);
@@ -53,23 +89,31 @@ public sealed class CommentService(
             throw new ParentCommentNotFoundException(parentId);
         }
 
-        // Запрашиваем 11 ответов: дополнительный нужен, чтобы определить наличие следующей порции
+        // Запрашиваем один дополнительный ответ, чтобы узнать, есть ли следующая порция, без отдельного запроса к БД.
         IReadOnlyList<CommentResponseDto> replies = await commentRepository.GetRepliesAsync(
             parentId, replyCursor, ReplyBatchSize + 1, ct);
 
+        // Если все ответы поместились в одну порцию, следующий курсор не нужен.
         if (replies.Count <= ReplyBatchSize)
         {
-            return new CommentRepliesResponseDto(replies, null);
+            return new CommentRepliesResponseDto
+            {
+                Items = replies
+            };
         }
 
+        // Дополнительный ответ пока не отдаём клиенту — с него начнётся следующая порция.
         CommentResponseDto[] items = replies.Take(ReplyBatchSize).ToArray();
         CommentResponseDto lastReply = items[ReplyBatchSize - 1];
 
-        // Курсор указывает на 10-й ответ, чтобы следующий запрос начался с 11-го
-        string nextCursor = string.Create(
-            CultureInfo.InvariantCulture, $"{lastReply.CreatedAtUtc.UtcTicks}.{lastReply.Id}");
+        // Курсор формируем по последнему возвращаемому ответу в формате "UtcTicks.Id".
+        string nextCursor = string.Create(CultureInfo.InvariantCulture, $"{lastReply.CreatedAtUtc.UtcTicks}.{lastReply.Id}");
 
-        return new CommentRepliesResponseDto(items, nextCursor);
+        return new CommentRepliesResponseDto
+        {
+            Items = items,
+            NextCursor = nextCursor
+        };
     }
 
 

@@ -2,6 +2,9 @@
 
 
 
+public sealed record CaptchaImageDto
+{
+    public required Guid CaptchaId { get; init; }
 
-public sealed record CaptchaImageDto(Guid CaptchaId, byte[] PngBytes);
-
+    public required byte[] PngBytes { get; init; }
+}
