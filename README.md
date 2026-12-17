@@ -11,6 +11,21 @@ You can browse comments, open reply threads, and post as a guest.
   Each reply can have replies of its own.
 - Post a comment or reply with a single-use CAPTCHA. Each code expires after five minutes.
 - Format comments with `<a>`, `<code>`, `<i>`, and `<strong>`.
+- Attach one image or text file to a comment or reply.
+- View images and download text files using the comment ID.
+
+### Supported files
+
+| Format | Maximum upload size | Details |
+| --- | --- | --- |
+| JPG, JPEG, PNG, GIF | 10 MB | Images are resized to fit within 320 × 240 pixels while keeping their aspect ratio. |
+| TXT | 100 KB | UTF-8 with or without a BOM, or UTF-16 with a BOM. |
+
+Smaller images keep their original dimensions. Animated GIFs keep their animation.
+Images can have up to 100 frames and 25 million pixels in total across all frames.
+The maximum width and height of an uploaded image are 8,192 pixels each.
+
+Text files keep their original encoding.
 
 ## Run locally
 
@@ -34,9 +49,12 @@ dotnet ef database update --project MessageBoard.Infrastructure --startup-projec
 dotnet run --project MessageBoard.Api --launch-profile https
 ```
 
+Once the API is running, open [Swagger UI](https://localhost:7238/swagger)
+to explore and test the endpoints. Swagger UI is available in Development mode.
+
 ### Local file storage
 
-Start [Azurite](https://learn.microsoft.com/en-us/azure/storage/common/storage-install-azurite) before uploading files locally.
+Start [Azurite](https://learn.microsoft.com/en-us/azure/storage/common/storage-install-azurite) before uploading or reading files locally.
 From the `backend` directory, set the storage connection string:
 
 ```powershell
@@ -49,26 +67,13 @@ In Visual Studio, you can also open **Manage User Secrets** for `MessageBoard.Ap
 The API creates the `comment-attachments` container on the first upload if it does not exist.
 You can read and post comments without files while Azurite is offline.
 
-## Try it in Swagger
-
-Open [Swagger UI](https://localhost:7238/swagger).
-
-1. Open `POST /api/comments` and click **Try it out**. Edit the sample fields as needed.
-2. Enter the code from the CAPTCHA image in `CaptchaText`. Use **New CAPTCHA** to get a fresh code.
-3. Leave `ParentId` empty for a top-level comment. To post a reply, enter the ID of its parent comment.
-4. Optionally, attach one JPG, JPEG, PNG or GIF file up to 10 MB, or one TXT file up to 100 KB.
-5. Click **Execute**. A successful request returns `201 Created`.
-
-For formatted comments, close and nest tags correctly. Only `<a>` accepts
-`href` and `title`. Link URLs must use HTTP or HTTPS and contain no login or
-password. Write `&amp;` for `&` and `&lt;` for `<` in plain text.
 
 ## Project structure
 
 | Project | Purpose |
 | --- | --- |
 | `MessageBoard.Api` | HTTP endpoints, Swagger, and logging |
-| `MessageBoard.Application` | Comment and CAPTCHA services, file validation, and upload workflow |
+| `MessageBoard.Application` | Comment and CAPTCHA services, file validation, uploads, and downloads |
 | `MessageBoard.Domain` | Entities and shared limits |
 | `MessageBoard.Infrastructure` | EF Core, SQL Server, Azure Blob Storage, image processing, and CAPTCHA rendering |
 | `MessageBoard.Tests` | xUnit tests |

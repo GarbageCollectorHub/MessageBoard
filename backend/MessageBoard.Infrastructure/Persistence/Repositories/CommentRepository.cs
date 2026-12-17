@@ -26,6 +26,15 @@ public class CommentRepository : ICommentRepository
         return _dbContext.Comments.AnyAsync(comment => comment.Id == id, ct);
     }
 
+
+    public Task<CommentAttachment?> GetAttachmentAsync(long commentId, CancellationToken ct = default)
+    {
+        return _dbContext.CommentAttachments
+            .AsNoTracking()
+            .SingleOrDefaultAsync(file => file.CommentId == commentId, ct);
+    }
+
+
     public Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
         return _dbContext.SaveChangesAsync(ct);

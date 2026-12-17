@@ -133,6 +133,96 @@ public class CommentServiceTests : IDisposable
     }
 
 
+    // Проверяем, что сервис получает содержимое файла из storage по ключу из БД
+    // и возвращает его вместе с исходным именем файла и MIME-типом.
+    [Fact]
+    public async Task GetAttachmentAsync_WithFile_ReturnsSavedContentAndFileDetails()
+    {
+        const long commentId = 42;
+        const string storageKey = "test-file-key";
+
+        byte[] bytes = Encoding.UTF8.GetBytes("Тест");
+
+        var storage = new TestAttachmentStorage();
+
+        await storage.UploadAsync(storageKey, bytes, "text/plain", CancellationToken.None);
+
+        var repository = new TestCommentRepository();
+
+        repository.Attachments[commentId] = new CommentAttachment
+        {
+            StorageKey = storageKey,
+            FileName = "test.txt",
+            ContentType = "text/plain",
+            SizeBytes = bytes.Length
+        };
+
+        CommentService service = CreateService(repository, storage);
+
+        CommentAttachmentDownload? result = await service.GetAttachmentAsync(commentId);
+
+        Assert.NotNull(result);
+
+        await using Stream content = result.Content;
+
+        Assert.Equal("test.txt", result.FileName);
+        Assert.Equal("text/plain", result.ContentType);
+
+        // Чтение потока также проверяет, что сервис не закрыл его перед возвратом результата.
+        using var output = new MemoryStream();
+
+        await content.CopyToAsync(output);
+
+        Assert.Equal(bytes, output.ToArray());
+    }
+
+
+    // Если у комментария нет файла, сервис должен вернуть null без обращения к storage.
+    // Любую попытку чтения файла обнаружит UnexpectedAttachmentStorage.
+    [Fact]
+    public async Task GetAttachmentAsync_WithoutFile_ReturnsNullWithoutReadingStorage()
+    {
+        CommentService service = CreateService(new TestCommentRepository());
+
+        Assert.Null(await service.GetAttachmentAsync(42));
+    }
+
+
+    // Нулевой и отрицательный ID должны приводить к ошибке валидации по полю commentId.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task GetAttachmentAsync_InvalidId_ThrowsValidationException(long commentId)
+    {
+        CommentService service = CreateService(new TestCommentRepository());
+
+        var error = await Assert.ThrowsAsync<ValidationException>(
+            () => service.GetAttachmentAsync(commentId));
+
+        Assert.Contains(error.Errors, item => item.PropertyName == "commentId");
+    }
+
+
+    // Файл прикреплён к комментарию с ID 10.
+    // При запросе файла для комментария с ID 42 сервис должен вернуть null.
+    [Fact]
+    public async Task GetAttachmentAsync_FileBelongsToAnotherComment_ReturnsNull()
+    {
+        var repository = new TestCommentRepository();
+
+        repository.Attachments[10] = new CommentAttachment
+        {
+            StorageKey = "another-file-key",
+            FileName = "another.txt",
+            ContentType = "text/plain",
+            SizeBytes = 100
+        };
+
+        CommentService service = CreateService(repository);
+
+        Assert.Null(await service.GetAttachmentAsync(42));
+    }
+
 
     // 
     public void Dispose() => _captchaCodes.Dispose();
@@ -143,8 +233,8 @@ public class CommentServiceTests : IDisposable
     {
         var captchaService = new CaptchaService(new TestCaptchaImageRenderer(), _captchaCodes);
 
-        // В тестах с прикреплённым файлом передаём TestAttachmentStorage.
-        // В остальных тестах любая попытка загрузить файл должна привести к ошибке.
+        // Если тест не передал хранилище, считаем любое обращение к нему ошибкой.
+        // Так тест обнаружит неожиданную попытку сохранить или прочитать файл.
         var attachmentService = new CommentAttachmentService(
             new ImageAttachmentProcessor(), storage ?? new UnexpectedAttachmentStorage());
 
@@ -174,12 +264,19 @@ public class CommentServiceTests : IDisposable
     }
 
 
-    // При создании комментария без файла сервис не должен обращаться к storage.
+    // Используется в тестах, где сервис не должен обращаться к storage.
+    // Любая попытка сохранить или прочитать файл приведёт к ошибке теста.
     private sealed class UnexpectedAttachmentStorage : ICommentAttachmentStorage
     {
         public Task UploadAsync(string storageKey, byte[] content, string contentType, CancellationToken ct)
         {
             throw new InvalidOperationException("These tests should not upload files.");
+        }
+
+
+        public Task<Stream> OpenReadAsync(string storageKey, CancellationToken ct)
+        {
+            throw new InvalidOperationException("These tests should not read files.");
         }
     }
 
@@ -193,32 +290,51 @@ public class CommentServiceTests : IDisposable
     }
 
 
-    // Заменяет БД в тестах и отмечает обращения к методам записи.
+    // Заменяет БД в тестах и позволяет проверить обращения к методам записи.
     private sealed class TestCommentRepository : ICommentRepository
     {
         public bool AddCalled { get; private set; }
+
         public bool SaveChangesCalled { get; private set; }
+
+        // Метаданные прикреплённых файлов с доступом по ID комментария.
+        public Dictionary<long, CommentAttachment> Attachments { get; } = [];
+
 
         public void Add(Comment comment)
         {
             AddCalled = true;
         }
 
+
         public Task<bool> ExistsByIdAsync(long id, CancellationToken ct = default)
         {
             return Task.FromResult(false);
         }
 
+
+        public Task<CommentAttachment?> GetAttachmentAsync(long commentId, CancellationToken ct = default)
+        {
+            Attachments.TryGetValue(commentId, out CommentAttachment? attachment);
+
+            return Task.FromResult(attachment);
+        }
+
+
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
         {
             SaveChangesCalled = true;
+
             return Task.FromResult(1);
         }
 
-        public Task<CommentPageResponseDto> GetRootPageAsync(GetCommentsRequestDto request, CancellationToken ct = default)
+
+        public Task<CommentPageResponseDto> GetRootPageAsync(
+            GetCommentsRequestDto request, CancellationToken ct = default)
         {
             throw new NotSupportedException("Reading comments is not used in these tests.");
         }
+
 
         public Task<IReadOnlyList<CommentResponseDto>> GetRepliesAsync(
             long parentId, CommentReplyCursor? cursor, int limit, CancellationToken ct = default)

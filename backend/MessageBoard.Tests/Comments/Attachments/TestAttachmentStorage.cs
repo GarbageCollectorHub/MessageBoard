@@ -3,10 +3,8 @@
 namespace MessageBoard.Tests.Comments.Attachments;
 
 
-
-
-// Заменяет Blob Storage в тестах. Сохраняет переданные файлы в памяти,
-// чтобы проверить их содержимое, размер и MIME-тип без подключения к Azure.
+// Заменяет Blob Storage в тестах. Хранит файлы в памяти и позволяет
+// проверить их сохранение и чтение без подключения к Azure или Azurite.
 internal sealed class TestAttachmentStorage : ICommentAttachmentStorage
 {
     public List<(string Key, byte[] Content, string ContentType)> Uploads { get; } = [];
@@ -21,5 +19,18 @@ internal sealed class TestAttachmentStorage : ICommentAttachmentStorage
         Uploads.Add((storageKey, content, contentType));
 
         return Task.CompletedTask;
+    }
+
+
+    public Task<Stream> OpenReadAsync(string storageKey, CancellationToken ct)
+    {
+        // Если сервис передаст ключ, под которым файл не сохранялся,
+        // Single() выбросит исключение и тест завершится с ошибкой.
+        var file = Uploads.Single(item => item.Key == storageKey);
+
+        // MemoryStream позволяет читать сохранённые байты через Stream,
+        // имитируя получение файла из storage.
+        return Task.FromResult<Stream>(
+            new MemoryStream(file.Content, writable: false));   // false - только чтение
     }
 }

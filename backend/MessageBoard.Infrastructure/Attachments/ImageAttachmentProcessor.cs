@@ -4,6 +4,7 @@ using ImageMagick;
 using MessageBoard.Application.Comments.Attachments;
 using MessageBoard.Application.Comments.Attachments.Models;
 using MessageBoard.Domain.Constants;
+using System.Net.Mime;
 
 namespace MessageBoard.Infrastructure.Attachments;
 
@@ -123,17 +124,19 @@ public sealed class ImageAttachmentProcessor : IImageAttachmentProcessor
     private static (MagickFormat Format, string ContentType) GetFormat(string fileName, ReadOnlySpan<byte> fileBytes)
     {
         // Сигнатура — характерные байты в начале файла.
-        // Сверяем сигнатуру с расширением файла. Так отклоняем, например, GIF с расширением .png
+        // Сверяем сигнатуру с расширением файла. Так отклоняем, например, GIF с расширением .png.
         return Path.GetExtension(fileName)?.ToLowerInvariant() switch
         {
             ".jpg" or ".jpeg" when fileBytes.StartsWith<byte>([0xFF, 0xD8, 0xFF])
-                => (MagickFormat.Jpeg, "image/jpeg"),
+                => (MagickFormat.Jpeg, MediaTypeNames.Image.Jpeg),
+
             ".png" when fileBytes.StartsWith<byte>([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
-                => (MagickFormat.Png, "image/png"),
+                => (MagickFormat.Png, MediaTypeNames.Image.Png),
 
             // Сигнатуры GIF записываем текстом. Суффикс u8 даёт их байты UTF-8 для сравнения с началом файла.
             ".gif" when fileBytes.StartsWith("GIF87a"u8) || fileBytes.StartsWith("GIF89a"u8)
-                => (MagickFormat.Gif, "image/gif"),
+                => (MagickFormat.Gif, MediaTypeNames.Image.Gif),
+
             _ => throw CreateError("Use a valid JPG, PNG, or GIF file.")
         };
     }

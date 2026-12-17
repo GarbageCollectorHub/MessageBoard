@@ -13,4 +13,12 @@ public interface ICommentAttachmentStorage
         );
 
 
+    /// <summary>
+    ///     Открывает поток (Stream) для чтения файла из storage по указанному ключу.
+    ///     За освобождение потока отвечает получатель.
+    ///
+    ///     В ASP.NET Core при возврате файла через File() поток освобождается автоматически
+    /// </summary>
+    Task<Stream> OpenReadAsync(string storageKey, CancellationToken ct);
+
 }

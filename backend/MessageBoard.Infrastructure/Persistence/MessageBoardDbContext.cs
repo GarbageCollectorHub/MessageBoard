@@ -12,6 +12,8 @@ public class MessageBoardDbContext : DbContext
 
     public DbSet<Comment> Comments => Set<Comment>();
 
+    public DbSet<CommentAttachment> CommentAttachments => Set<CommentAttachment>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

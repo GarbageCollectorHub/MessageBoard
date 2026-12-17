@@ -63,6 +63,19 @@ public sealed class BlobCommentAttachmentStorage(IConfiguration configuration) :
     }
 
 
+    public async Task<Stream> OpenReadAsync(string storageKey, CancellationToken ct)
+    {
+        BlobClient blob = _container.Value.GetBlobClient(storageKey);
+
+        // DownloadStreamingAsync возвращает поток (Stream) для чтения файла из Blob Storage
+        // без предварительной загрузки всего содержимого файла в массив байтов (byte[]).
+        var result = await blob.DownloadStreamingAsync(cancellationToken: ct);
+
+        // Возвращает открытый поток (Stream). Использование using здесь закроет поток до того, как получатель начнёт его читать.
+        return result.Value.Content;
+    }
+
+
     private static BlobContainerClient CreateClient(
         IConfiguration configuration)
     {

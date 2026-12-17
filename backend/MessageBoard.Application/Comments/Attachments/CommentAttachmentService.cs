@@ -3,6 +3,7 @@ using FluentValidation.Results;
 using MessageBoard.Application.Comments.Attachments.Models;
 using MessageBoard.Domain.Constants;
 using MessageBoard.Domain.Entities;
+using System.Net.Mime;
 
 
 namespace MessageBoard.Application.Comments.Attachments;
@@ -16,8 +17,6 @@ public sealed class CommentAttachmentService(
     ///     Проверяет загруженный файл, обрабатывает изображения и сохраняет данные в storage.
     ///     Возвращает CommentAttachment с метаданными для последующего сохранения в БД.
     /// </summary>
-
-
     public async Task<CommentAttachment> SaveAsync(CommentAttachmentUpload upload, CancellationToken ct)
     {
         // Клиент может передать путь к файлу, например C:\fakepath\photo.jpg.
@@ -75,7 +74,7 @@ public sealed class CommentAttachmentService(
             // Проверяем кодировку TXT, сохраняя исходные байты, включая BOM.
             TextAttachmentValidator.Validate(fileName, content);
 
-            contentType = "text/plain";
+            contentType = MediaTypeNames.Text.Plain;
         }
         else
         {
@@ -99,6 +98,21 @@ public sealed class CommentAttachmentService(
             // Сохраняем фактический размер данных, переданных в storage.
             SizeBytes = content.LongLength
         };
+    }
+
+
+    /// <summary>
+    ///     Возвращает исходное имя файла, MIME-тип и открытый поток Stream для чтения содержимого.
+    ///     Stream позволяет передавать файл по частям, не загружая его целиком в память сервера.
+    /// </summary>
+    public async Task<CommentAttachmentDownload> GetFileAsync(CommentAttachment file, CancellationToken ct)
+    {
+        Stream content = await storage.OpenReadAsync(file.StorageKey, ct);
+
+        return new CommentAttachmentDownload(
+            file.FileName,
+            file.ContentType,
+            content);
     }
 
 
