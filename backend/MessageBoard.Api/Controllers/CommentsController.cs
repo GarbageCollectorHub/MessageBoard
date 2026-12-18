@@ -1,9 +1,11 @@
 ﻿using MessageBoard.Api.Comments;
+using MessageBoard.Api.Configuration;
 using MessageBoard.Application.Comments;
 using MessageBoard.Application.Comments.Attachments.Models;
 using MessageBoard.Application.Comments.DTOs;
 using MessageBoard.Domain.Constants;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Net.Mime;
 
 namespace MessageBoard.Api.Controllers;
@@ -87,6 +89,7 @@ public sealed class CommentsController(CommentService commentService) : Controll
 
 
     [HttpPost]
+    [EnableRateLimiting(RateLimitingConfiguration.CreateCommentPolicy)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxCreateRequestBytes)]
     [RequestFormLimits(ValueCountLimit = MaxFormSections)]
@@ -97,6 +100,7 @@ public sealed class CommentsController(CommentService commentService) : Controll
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
     [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<CommentResponseDto>> Create(
         [FromForm] CreateCommentFormDto request, CancellationToken ct)
     {

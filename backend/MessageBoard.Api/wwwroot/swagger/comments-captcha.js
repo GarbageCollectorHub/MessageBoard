@@ -60,22 +60,33 @@
 
         async function loadCaptcha() {
             refresh.disabled = true;
-            image.hidden = true;
-            setField(idInput, "");
-            setField(textInput, "");
             status.textContent = "Loading CAPTCHA…";
 
             try {
                 const response = await fetch("/api/captcha", { method: "POST" });
+
+                if (response.status === 429) {
+                    const seconds = response.headers.get("Retry-After");
+
+                    status.textContent = seconds
+                        ? `Too many requests. Try again in ${seconds} seconds.`
+                        : "Too many requests. Please try again later.";
+
+                    return;
+                }
+
                 if (!response.ok) {
                     throw new Error(`CAPTCHA request failed with status ${response.status}.`);
                 }
 
                 const { captchaId, imageDataUrl } = await response.json();
 
-                // Пока шёл запрос, пользователь мог закрыть форму.
+                // Пока выполнялся запрос, пользователь мог закрыть форму.
                 if (panel.isConnected) {
+                    // Заменяем CAPTCHA и очищаем введённый код только после успешного обновления.
                     setField(idInput, captchaId);
+                    setField(textInput, "");
+
                     image.src = imageDataUrl;
                     image.hidden = false;
                     status.textContent = "";

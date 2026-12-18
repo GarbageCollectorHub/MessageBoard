@@ -13,6 +13,7 @@ builder.Services.AddApiLogging(builder.Configuration);
 builder.Services.AddControllers();
 builder.Services.AddApiDocumentation();
 builder.Services.AddApiErrorHandling();
+builder.Services.AddApiRateLimiting(builder.Configuration);
 
 // Application services
 builder.Services.AddApplication();
@@ -27,6 +28,9 @@ app.UseStatusCodePages();
 
 app.UseHttpsRedirection();
 app.UseApiDocumentation();
+
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

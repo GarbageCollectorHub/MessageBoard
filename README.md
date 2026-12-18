@@ -10,6 +10,8 @@ You can browse comments, open reply threads, and post as a guest.
 - Open a thread to load up to 10 direct replies at a time, oldest first.
   Each reply can have replies of its own.
 - Post a comment or reply with a single-use CAPTCHA. Each code expires after five minutes.
+- CAPTCHA requests and comment submissions have separate rate limits per IP address.
+  You can change these limits in the `RateLimiting` section of `appsettings.json`.
 - Format comments with `<a>`, `<code>`, `<i>`, and `<strong>`.
 - Attach one image or text file to a comment or reply.
 - View images and download text files using the comment ID.
